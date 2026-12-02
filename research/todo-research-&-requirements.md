@@ -44,11 +44,11 @@ We need to build a service that bridges this gap:
 - Scheme status + status history, including mergers and successor pointers
 - For every document, store:
   - Type (SID / KIM / SAI / factsheet / addendum)
-  - Source URL — a **link string only**, not a file copy (no S3)
+  - Source URL - a **link string only**, not a file copy
   - Source (SEBI, AMFI, AMC)
-  - Document date — the date *of the document* (e.g. factsheet for Oct 2026)
-  - First seen timestamp — when *our system* first discovered it
-  - Last verified timestamp — when the link health check last confirmed it is alive
+  - Document date - the date *of the document* (e.g. factsheet for Oct 2026)
+  - First seen timestamp - when *our system* first discovered it
+  - Last updated timestamp - when the link health check last confirmed it is alive
   - Content hash
   - Link health (OK / MOVED / BROKEN)
   - Raw page URL the document was found on
@@ -57,12 +57,12 @@ We need to build a service that bridges this gap:
 ### 3.2 Ingestion system
 
 - Discover documents from SEBI and AMFI listings
-- Research where AMCs publish monthly factsheets
-- Implement factsheet ingestion for **at least 2 AMCs**
-- New AMCs must be added **without code changes to the core**
+- Research where AMCs publish monthly factsheets (optional)
+- Implement factsheet ingestion for **at least 2 AMCs (optional)**
+- New AMCs must be added **without code changes to the core (optional)**
   - This is the **adapter pattern**. The core pipeline (fetch → dedupe → match → write or queue) never changes. Adding an AMC = one new adapter file + registering it in config.
 - Match each discovered document to a scheme (or to the AMC, for SAI)
-- Low-confidence matches go to a **review queue** instead of being written as facts
+- Low-confidence matches go to a **review queue** instead of being written as facts (Do not implement review logic)
   - Build the backend: a `reviewQueue` collection (document + candidate schemes + confidence scores) and admin endpoints to list / approve / reject. A UI is bonus only.
 - Store links, not file copies
 - Write up the cost and legal trade-off of archiving PDFs (e.g. in S3) in the design doc — don't build it
@@ -90,7 +90,7 @@ Every job must be:
 
 - Retryable
 - Observable - track status, duration, items found, failures
-- Triggerable on demand via an admin endpoint
+- Triggerable on demand via an admin endpoint (Need to do)
 - Never processed by two workers at the same time (distributed lock)
 
 ### 3.4 Client API
