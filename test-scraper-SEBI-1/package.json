@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "kim": "node index-kim.js",
+    "sid": "node index-sid.js",
+    "sai": "node index-sai.js"
+  },
   "dependencies": {
     "cheerio": "^1.2.0"
   }
