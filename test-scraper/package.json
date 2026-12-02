@@ -1,0 +1,13 @@
+{
+  "name": "test-scraper",
+  "version": "1.0.0",
+  "description": "Basic web scraper that fetches and saves the HTML of a URL",
+  "type": "module",
+  "main": "scraper.js",
+  "scripts": {
+    "start": "node scraper.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
