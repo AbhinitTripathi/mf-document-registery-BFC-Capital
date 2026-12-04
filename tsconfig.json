@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    // Node 20+ runs modern JS, so we can target a recent version.
+    "target": "ES2022",
+    // NodeNext follows Node's own module rules. Without "type": "module" in
+    // package.json the output is CommonJS, so relative imports need no ".js".
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "dist",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts"]
+}

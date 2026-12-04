@@ -1,0 +1,40 @@
+{
+  "name": "mf-document-registry",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Registry of Indian mutual fund documents (SID, KIM, SAI) scraped from SEBI, served through a search API",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "tsc",
+    "start": "node --env-file=.env dist/src/index.js",
+    "scrape": "tsx --env-file=.env scripts/scrape.script.ts",
+    "create-admin-key": "tsx --env-file=.env scripts/create-admin-key.script.ts",
+    "create-search-index": "tsx --env-file=.env scripts/create-search-index.script.ts",
+    "worker": "tsx --env-file=.env scripts/worker.script.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "mongoose": "^9.13.2",
+    "morgan": "^1.12.1",
+    "node-cron": "^4.6.0",
+    "winston": "^3.19.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/morgan": "^1.9.10",
+    "@types/node": "^22.20.7",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

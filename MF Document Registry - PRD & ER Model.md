@@ -34,17 +34,17 @@ Page 1 of 8
 
 **Worker: one scrape run** (On demand with `npm run scrape -- --limit 5` ) 
 
-1. Fetch SEBI's mutual fund filings listing and collect each filing's title, date and page URL. 
+1. For each document type (SAI, SID, KIM), fetch SEBI's list page (`mftype` 1, 2, 3). Each row is a fund house (AMC) whose last cell links to its documents, or `-` if it has none.
 
-2. Open each filing page and read the PDF URL. 
+2. Open each fund's page. For SAI this is the PDF viewer itself; for SID and KIM it is a list of schemes, and each scheme's own page is opened. The PDF URL is the `file` parameter of the page's iframe. A page is told apart by its content, so one code path handles both shapes.
 
-3. Parse the title into document type (SID, KIM or SAI), AMC name and scheme name. If a title can't be parsed, log a warning and skip it. 
+3. AMC and scheme names come from the page structure, so no title parsing is needed. `filingDate` is decoded from the PDF filename (SEBI names uploads by epoch milliseconds) and checked against the filename's month folder; if it doesn't match, it is left empty. A fund or scheme that fails is logged and skipped, and a list page with 0 rows fails only its own document type.
 
-4. Upsert the AMC by its slug. 
+4. Upsert the AMC by its slug (name lowercased, "mutual fund" dropped, spaces removed, so spelling variants collapse to one AMC).
 
-5. For SID and KIM, upsert the scheme by AMC and normalized name. SAI skips this step because it belongs to the AMC. 
+5. For SID and KIM, upsert the scheme by AMC and normalized name. SAI skips this step because it belongs to the AMC.
 
-6. Upsert the document by its SEBI URL: insert it if new, otherwise only update `lastSeenAt` . 
+6. Upsert the document by its SEBI page URL (one per scheme, so a KIM shared by several schemes gets one row per scheme with the same `pdfUrl`): insert it if new, otherwise only update `lastSeenAt` .
 
 Every write is an upsert on a unique key, so running the scraper twice creates no duplicates. That makes retries and daily re-runs safe. 
 
