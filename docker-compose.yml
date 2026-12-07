@@ -1,0 +1,73 @@
+# The whole stack with one command:  docker compose up -d --build
+#   mongo  - MongoDB with Atlas Search built in (the image Atlas uses for local development)
+#   setup  - one-shot: syncs indexes and creates the search index, then exits
+#   api    - the HTTP API on http://localhost:${API_PORT:-3000}
+#   worker - the scheduled SEBI scraper
+# Nothing here reads your .env's MONGODB_URI, so it never touches your Atlas cluster.
+
+x-app: &app
+  build: .
+  image: mf-document-registry:local
+  init: true # forwards Ctrl+C / docker stop to Node, so containers stop at once
+  restart: unless-stopped
+  environment:
+    NODE_ENV: production
+    MONGODB_URI: mongodb://mongo:27017/mf_registry?directConnection=true
+    # Dev-only default so `up` works without any setup. Set your own for anything real.
+    API_KEY_PEPPER: ${API_KEY_PEPPER:-local-dev-pepper-change-me-0123456789abcdef}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    SCRAPE_CRON: ${SCRAPE_CRON:-0 2 * * *}
+
+services:
+  mongo:
+    image: mongodb/mongodb-atlas-local:8.0
+    # The image sets up a one-node replica set under the container's hostname. A fixed name
+    # keeps that valid when the container is recreated; otherwise the db has no primary.
+    hostname: mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-db:/data/db
+      - mongo-config:/data/configdb
+      - mongo-search:/data/mongot
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/runner", "healthcheck"]
+      interval: 10s
+      timeout: 30s
+      retries: 10
+      start_period: 60s
+      start_interval: 2s
+
+  setup:
+    <<: *app
+    restart: "no"
+    command: ["node", "dist/scripts/setup-db.script.js"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["node", "dist/src/index.js"]
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/v1/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: ["node", "dist/scripts/worker.script.js"]
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+volumes:
+  mongo-db:
+  mongo-config:
+  mongo-search:

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file=.env dist/src/index.js",
     "scrape": "tsx --env-file=.env scripts/scrape.script.ts",
     "create-admin-key": "tsx --env-file=.env scripts/create-admin-key.script.ts",
