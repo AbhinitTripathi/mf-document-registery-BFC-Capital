@@ -18,6 +18,9 @@ export interface SchemeListEntry {
 
 export type DetailPageKind = "document" | "schemeList" | "unknown";
 
+// SEBI's cell text has stray runs of spaces ("DSP Mutual  Fund"); names are stored and shown as written here.
+const cleanText = (text: string) => text.replace(/\s+/g, " ").trim();
+
 // Level 1: the list page. One row per fund house; the last cell links to its documents.
 // The link looks like: javascript: getMutualFund('2', '140');
 export function parseFundList(html: string, listUrl: string): FundListEntry[] {
@@ -29,7 +32,7 @@ export function parseFundList(html: string, listUrl: string): FundListEntry[] {
 
   const funds: FundListEntry[] = [];
   rows.each((_, tr) => {
-    const fundName = $(tr).find("td.highlight-reco.mutual").text().trim();
+    const fundName = cleanText($(tr).find("td.highlight-reco.mutual").text());
     if (!fundName) return; // not a fund row
 
     const href = $(tr).find("td").last().find("a").attr("href") ?? "";
@@ -71,7 +74,7 @@ export function parseSchemeList(html: string, pageUrl: string): SchemeListEntry[
     if (!match) return;
     const relative = `../other/OtherAction.do?doGetFundDetails=yes&mfdId=${match[1]}`;
     schemes.push({
-      schemeName: $(a).text().trim(),
+      schemeName: cleanText($(a).text()),
       schemeId: Number(match[1]),
       detailUrl: new URL(relative, pageUrl).href,
     });

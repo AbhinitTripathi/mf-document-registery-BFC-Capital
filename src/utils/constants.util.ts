@@ -127,6 +127,8 @@ export const NEWEST_DOCUMENT_FIRST = { filingDate: -1, firstSeenAt: -1 } as cons
 // ---------------------------------------------------------------------------
 
 export const DISPLAY_TIME_ZONE = "Asia/Kolkata"; // SEBI's timezone; dates in responses use it
+// SCRAPE_CRON is read in Indian time, whatever the server's clock is set to (containers run in UTC).
+export const SCRAPE_TIME_ZONE = "Asia/Kolkata";
 export const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 export const MONTH_ABBREVIATIONS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
 

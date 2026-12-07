@@ -14,6 +14,7 @@ const app = express();
 app.get("/api-error", asyncHandler(async () => { throw ApiError.forbidden("INSUFFICIENT_SCOPE", "Admin scope required"); }));
 app.get("/zod", asyncHandler(async () => { z.object({ q: z.string() }).parse({}); }));
 app.get("/bug", asyncHandler(async () => { throw new Error("secret internal detail"); }));
+app.post("/json", express.json(), (_req, res) => { res.json({ ok: true }); });
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -44,6 +45,15 @@ describe("error handling", () => {
     expect(res.status).toBe(500);
     expect(res.body.error.code).toBe("INTERNAL_ERROR");
     expect(JSON.stringify(res.body)).not.toContain("secret");
+  });
+
+  it("answers a malformed JSON body with 400 INVALID_JSON, not 500", async () => {
+    // WHAT: posting broken JSON answers 400 with code INVALID_JSON in the standard shape.
+    // WHY:  a typo in an admin request body is the caller's mistake, not a server bug.
+    const res = await request(app).post("/json").set("Content-Type", "application/json").send('{"name": ');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("INVALID_JSON");
   });
 
   it("answers unknown routes with 404 ROUTE_NOT_FOUND", async () => {
