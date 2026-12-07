@@ -99,7 +99,7 @@ export const MAX_SEARCH_TOKENS = 8; // a longer query adds cost but no accuracy
 export const SEARCH_FUZZY_MAX_EDITS = 2; // typos tolerated per word (Atlas Search maximum)
 export const SEARCH_FUZZY_PREFIX_LENGTH = 1; // the first letter must be right, which cuts false matches
 
-// Atlas Search index behind GET /v1/schemes. Created with `npm run create-search-index`.
+// Atlas Search index behind GET /v1/schemes. Created with `npm run setup-db`.
 // `name`/`amcName` are searchable text; `amcId` and `docTypes` are exact-match filters.
 export const SCHEME_SEARCH_INDEX = {
   name: "scheme_search",

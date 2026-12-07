@@ -15,14 +15,14 @@ export interface IngestStats {
 }
 
 // Saves scraped documents to MongoDB. Every write is an upsert on a unique key
-// (amcs.slug, schemes.{amcId, normalizedName}, documents.sourceUrl), so running it
+// (amcs.slug, schemes.{amcId, normalizedName}, documents.{sourceUrl, pdfUrl}), so running it
 // twice on the same data creates no duplicates.
 export async function ingestDocuments(docs: ScrapedDocument[]): Promise<IngestStats> {
   const stats: IngestStats = { processed: 0, inserted: 0, alreadyKnown: 0, failed: 0 };
 
   // Within one run, many documents share the same AMC or scheme. Remember the ids we
   // already resolved so we do not repeat the same upsert hundreds of times.
-  const amcIds = new Map<string, Types.ObjectId>();
+  const amcs = new Map<string, { id: Types.ObjectId; name: string }>();
   const schemeIds = new Map<string, Types.ObjectId>();
 
   for (const doc of docs) {
@@ -30,16 +30,17 @@ export async function ingestDocuments(docs: ScrapedDocument[]): Promise<IngestSt
     try {
       // 1. AMC, keyed by slug. $addToSet records which document types it has.
       const amcKey = `${doc.amcSlug}:${doc.type}`;
-      let amcId = amcIds.get(amcKey);
-      if (!amcId) {
-        const amc = await AmcModel.findOneAndUpdate(
+      let amc = amcs.get(amcKey);
+      if (!amc) {
+        const found = await AmcModel.findOneAndUpdate(
           { slug: doc.amcSlug },
           { $setOnInsert: { name: doc.amcName }, $addToSet: { docTypes: doc.type } },
           { upsert: true, returnDocument: "after" },
         );
-        amcId = amc._id;
-        amcIds.set(amcKey, amcId);
+        amc = { id: found._id, name: found.name };
+        amcs.set(amcKey, amc);
       }
+      const amcId = amc.id;
 
       // 2. Scheme, keyed by AMC + normalized name. SAI skips this: it belongs to the AMC.
       let schemeId: Types.ObjectId | null = null;
@@ -50,7 +51,8 @@ export async function ingestDocuments(docs: ScrapedDocument[]): Promise<IngestSt
         if (!schemeId) {
           const scheme = await SchemeModel.findOneAndUpdate(
             { amcId, normalizedName },
-            { $setOnInsert: { name: doc.schemeName, amcName: doc.amcName }, $addToSet: { docTypes: doc.type } },
+            // The AMC's stored name, not this page's spelling, so one AMC never shows two names.
+            { $setOnInsert: { name: doc.schemeName, amcName: amc.name }, $addToSet: { docTypes: doc.type } },
             { upsert: true, returnDocument: "after" },
           );
           schemeId = scheme._id;
@@ -58,11 +60,11 @@ export async function ingestDocuments(docs: ScrapedDocument[]): Promise<IngestSt
         }
       }
 
-      // 3. Document, keyed by its SEBI page URL. New: insert everything.
-      //    Already known: only refresh lastSeenAt (old versions are never changed or deleted).
+      // 3. Document, keyed by SEBI page + PDF. A new PDF on a known page is a new version and
+      //    gets its own row. Already known: only refresh lastSeenAt (old versions are never changed or deleted).
       const now = new Date();
       const result = await DocumentModel.updateOne(
-        { sourceUrl: doc.sourceUrl },
+        { sourceUrl: doc.sourceUrl, pdfUrl: doc.pdfUrl },
         {
           $setOnInsert: {
             type: doc.type,

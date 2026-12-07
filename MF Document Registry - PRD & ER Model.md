@@ -44,7 +44,7 @@ Page 1 of 8
 
 5. For SID and KIM, upsert the scheme by AMC and normalized name. SAI skips this step because it belongs to the AMC.
 
-6. Upsert the document by its SEBI page URL (one per scheme, so a KIM shared by several schemes gets one row per scheme with the same `pdfUrl`): insert it if new, otherwise only update `lastSeenAt` .
+6. Upsert the document by its SEBI page URL plus its `pdfUrl`. SEBI keeps one page per scheme (per AMC for SAI) and swaps the PDF on it when the AMC files again, so a new PDF becomes a new row and the old one stays as history. A KIM shared by several schemes gets one row per scheme with the same `pdfUrl`. Insert it if new, otherwise only update `lastSeenAt` .
 
 Every write is an upsert on a unique key, so running the scraper twice creates no duplicates. That makes retries and daily re-runs safe. 
 
@@ -67,7 +67,7 @@ Top row: registry data filled by the SEBI scraper · bottom row: who may call th
 
 
 <!-- Start of picture text -->
-AMC 1:N SCHEME 1:N DOCUMENT<br>PK_id PK_id PK_id<br>name FK amcld → AMC type: SID | KIM | SAI<br>slug (unique) name, normalizedName FK amcld → AMC<br>createdAt, updatedAt amcName (copied for search) FK schemeld → SCHEME | null<br>docTypes[] title, sourceUrl (unique)<br>createdAt, updatedAt pdfUrl, filingDate<br>firstSeenAt, lastSeenAt<br><!-- End of picture text -->
+AMC 1:N SCHEME 1:N DOCUMENT<br>PK_id PK_id PK_id<br>name FK amcld → AMC type: SID | KIM | SAI<br>slug (unique) name, normalizedName FK amcld → AMC<br>createdAt, updatedAt amcName (copied for search) FK schemeld → SCHEME | null<br>docTypes[] title, sourceUrl<br>createdAt, updatedAt pdfUrl (unique with sourceUrl), filingDate<br>firstSeenAt, lastSeenAt<br><!-- End of picture text -->
 
 
 
@@ -104,7 +104,7 @@ Page 3 of 8
 |---|---|---|
 |schemes|`{ amcId: 1, normalizedName: 1 }`<br>unique|No duplicate schemes within an AMC|
 |schemes|Atlas Search index on<br>`name`,<br>`amcName`|Typo-tolerant search|
-|documents|`{ sourceUrl: 1 }`unique|Re-running the scraper never<br>duplicates a filing|
+|documents|`{ sourceUrl: 1, pdfUrl: 1 }`<br>unique|Re-running the scraper never<br>duplicates a filing; a re-filed PDF<br>on the same page is a new version|
 |documents|`{ schemeId: 1, type: 1,`<br>`filingDate: -1 }`|Newest SID and KIM for a scheme|
 |documents|`{ amcId: 1, type: 1,`<br>`filingDate: -1 }`|Newest SAI for an AMC|
 |api_keys|`{ keyHash: 1 }`unique|Find the key on every request in one<br>indexed lookup|
