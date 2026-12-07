@@ -2,7 +2,7 @@
 // Zod schemas run for real; nothing is mocked.
 
 import { describe, expect, it } from "vitest";
-import { createClientBody, idParams, issueKeyBody } from "./auth.validator";
+import { createClientBody, issueKeyBody } from "./auth.validator";
 
 describe("createClientBody", () => {
   it("trims the name and defaults the rate limit to 60 per minute", () => {
@@ -43,14 +43,5 @@ describe("issueKeyBody", () => {
     const result = issueKeyBody.safeParse({ scopes: ["read"], expiresAt: "2000-01-01" });
 
     expect(result.success).toBe(false);
-  });
-});
-
-describe("idParams", () => {
-  it("accepts a MongoDB ObjectId and rejects anything else", () => {
-    // WHAT: a 24-character hex id passes; "not-an-id" fails.
-    // WHY:  a malformed id must give a clean 400, not crash the database query with a cast error.
-    expect(idParams.safeParse({ id: "6750a1b2c3d4e5f607182930" }).success).toBe(true);
-    expect(idParams.safeParse({ id: "not-an-id" }).success).toBe(false);
   });
 });

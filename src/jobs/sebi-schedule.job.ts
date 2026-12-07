@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { SCRAPE_TIME_ZONE } from "../utils/constants.util";
 import { env } from "../utils/env.util";
 import { logger } from "../utils/logger.util";
 import { ingestDocuments } from "./sebi-ingest.job";
@@ -18,7 +19,7 @@ export function startSebiSchedule(): void {
         logger.error("Scheduled SEBI scrape crashed", { err });
       }
     },
-    { noOverlap: true }, // skip a tick if the previous run is still going
+    { noOverlap: true, timezone: SCRAPE_TIME_ZONE }, // noOverlap: skip a tick if the previous run is still going
   );
-  logger.info(`SEBI scrape scheduled with cron "${env.SCRAPE_CRON}"`);
+  logger.info(`SEBI scrape scheduled with cron "${env.SCRAPE_CRON}" (${SCRAPE_TIME_ZONE})`);
 }

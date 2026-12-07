@@ -8,7 +8,7 @@ const documentSchema = new Schema(
     amcId: { type: Schema.Types.ObjectId, ref: "Amc", required: true },
     schemeId: { type: Schema.Types.ObjectId, ref: "Scheme", default: null },
     title: { type: String, required: true },
-    sourceUrl: { type: String, required: true, unique: true }, // the SEBI page; upsert key
+    sourceUrl: { type: String, required: true }, // the SEBI page
     pdfUrl: { type: String, required: true },
     filingDate: { type: Date, default: null },
     firstSeenAt: { type: Date, required: true, default: () => new Date() },
@@ -17,6 +17,10 @@ const documentSchema = new Schema(
   },
   { timestamps: true },
 );
+
+// Upsert key. A SEBI page is per scheme (per AMC for SAI) and keeps its URL when the AMC
+// files a new PDF, so the page alone can't tell versions apart; page + PDF can.
+documentSchema.index({ sourceUrl: 1, pdfUrl: 1 }, { unique: true });
 
 // "Latest" = newest filingDate, so these indexes answer it directly.
 documentSchema.index({ schemeId: 1, type: 1, filingDate: -1 }); // newest SID/KIM of a scheme

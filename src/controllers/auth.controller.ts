@@ -6,7 +6,8 @@ import { ApiResponse } from "../utils/api-response.util";
 import { asyncHandler } from "../utils/async-handler.util";
 import { KEY_ROTATION_GRACE_MS, KEY_STATUS } from "../utils/constants.util";
 import { logger } from "../utils/logger.util";
-import { createClientBody, idParams, issueKeyBody } from "../validators/auth.validator";
+import { createClientBody, issueKeyBody } from "../validators/auth.validator";
+import { idParams } from "../validators/common.validator";
 
 // POST /v1/admin/clients: register a consumer of the API.
 export const createClient = asyncHandler(async (req, res) => {

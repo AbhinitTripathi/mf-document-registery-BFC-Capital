@@ -2,11 +2,13 @@ import type { Types } from "mongoose";
 import { AmcModel } from "../models/amc.model";
 import { DocumentModel } from "../models/document.model";
 import { SchemeModel } from "../models/scheme.model";
+import { ApiError } from "../utils/api-error.util";
 import { ApiResponse } from "../utils/api-response.util";
 import { asyncHandler } from "../utils/async-handler.util";
 import { AMC_DOC_TYPE, NEWEST_DOCUMENT_FIRST, SCHEME_DOC_TYPES, type SchemeDocType } from "../utils/constants.util";
 import { toAmcSlug } from "../utils/normalize.util";
 import { buildSearchPipeline, buildSearchTokens, toIstDate } from "../utils/search.util";
+import { idParams } from "../validators/common.validator";
 import { searchSchemesQuery } from "../validators/scheme.validator";
 
 interface FoundScheme {
@@ -31,6 +33,17 @@ const toSummary = (doc: LatestDocument): DocumentSummary => ({
   pdfUrl: doc.pdfUrl,
   filingDate: toIstDate(doc.filingDate),
 });
+
+type LatestDocuments = Awaited<ReturnType<typeof getLatestDocuments>>;
+
+function toSchemeResponse(s: FoundScheme, documents: LatestDocuments) {
+  return {
+    id: String(s._id),
+    name: s.name,
+    amc: { id: String(s.amcId), name: s.amcName },
+    documents: documents.get(String(s._id)),
+  };
+}
 
 // For a page of schemes, find each scheme's newest SID and KIM and each AMC's newest SAI.
 // Two queries for the whole page (not one per scheme), each served by an index.
@@ -87,14 +100,14 @@ export const searchSchemes = asyncHandler(async (req, res) => {
 
   const documents = schemes.length > 0 ? await getLatestDocuments(schemes) : new Map();
 
-  ApiResponse.ok(
-    res,
-    schemes.map((s) => ({
-      id: String(s._id),
-      name: s.name,
-      amc: { id: String(s.amcId), name: s.amcName },
-      documents: documents.get(String(s._id)),
-    })),
-    { page, limit, total },
-  );
+  ApiResponse.ok(res, schemes.map((s) => toSchemeResponse(s, documents)), { page, limit, total });
+});
+
+// GET /v1/schemes/:id: one scheme with its latest documents, in the same shape as a search result.
+export const getScheme = asyncHandler(async (req, res) => {
+  const { id } = idParams.parse(req.params);
+  const scheme = await SchemeModel.findById(id).select("name amcId amcName").lean<FoundScheme>();
+  if (!scheme) throw ApiError.notFound("SCHEME_NOT_FOUND", "No scheme with that id");
+
+  ApiResponse.ok(res, toSchemeResponse(scheme, await getLatestDocuments([scheme])));
 });

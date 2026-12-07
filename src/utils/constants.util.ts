@@ -99,7 +99,7 @@ export const MAX_SEARCH_TOKENS = 8; // a longer query adds cost but no accuracy
 export const SEARCH_FUZZY_MAX_EDITS = 2; // typos tolerated per word (Atlas Search maximum)
 export const SEARCH_FUZZY_PREFIX_LENGTH = 1; // the first letter must be right, which cuts false matches
 
-// Atlas Search index behind GET /v1/schemes. Created with `npm run create-search-index`.
+// Atlas Search index behind GET /v1/schemes. Created with `npm run setup-db`.
 // `name`/`amcName` are searchable text; `amcId` and `docTypes` are exact-match filters.
 export const SCHEME_SEARCH_INDEX = {
   name: "scheme_search",
@@ -127,6 +127,8 @@ export const NEWEST_DOCUMENT_FIRST = { filingDate: -1, firstSeenAt: -1 } as cons
 // ---------------------------------------------------------------------------
 
 export const DISPLAY_TIME_ZONE = "Asia/Kolkata"; // SEBI's timezone; dates in responses use it
+// SCRAPE_CRON is read in Indian time, whatever the server's clock is set to (containers run in UTC).
+export const SCRAPE_TIME_ZONE = "Asia/Kolkata";
 export const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 export const MONTH_ABBREVIATIONS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
 

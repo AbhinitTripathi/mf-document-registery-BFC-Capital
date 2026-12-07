@@ -37,12 +37,12 @@ const SCHEME_LIST_HTML = `
 
 describe("parseFundList", () => {
   it("reads the fund name and ids and builds the detail URL from the list URL", () => {
-    // WHAT: row 1 gives a trimmed name, fundId 140 (SEBI's mfId) and the full detail URL.
+    // WHAT: row 1 gives a clean name (the double space collapsed), fundId 140 (SEBI's mfId) and the full detail URL.
     // WHY:  this is level 1 of the scrape; a wrong id or URL would send us to the wrong fund page.
     const [dsp] = parseFundList(FUND_LIST_HTML, LIST_URL);
 
     expect(dsp).toEqual({
-      fundName: "DSP Mutual  Fund",
+      fundName: "DSP Mutual Fund",
       fundId: 140,
       detailUrl: "https://www.sebi.gov.in/sebiweb/other/OtherAction.do?doGetFundDetails=yes&type=2&mfId=140",
     });

@@ -1,4 +1,4 @@
-// Tests for the search endpoint's controller (scheme.controller.ts), GET /schemes.
+// Tests for the scheme endpoints' controller (scheme.controller.ts): GET /schemes and GET /schemes/:id.
 // The three database models are replaced by fakes, so no database is needed. The controller
 // runs inside a tiny Express app and is called with supertest. We check how it turns the
 // database results into the API response, and which database calls it skips.
@@ -11,14 +11,15 @@ import { errorHandler } from "../middlewares/error.middleware";
 import { AmcModel } from "../models/amc.model";
 import { DocumentModel } from "../models/document.model";
 import { SchemeModel } from "../models/scheme.model";
-import { searchSchemes } from "./scheme.controller";
+import { getScheme, searchSchemes } from "./scheme.controller";
 
-vi.mock("../models/scheme.model", () => ({ SchemeModel: { aggregate: vi.fn() } }));
+vi.mock("../models/scheme.model", () => ({ SchemeModel: { aggregate: vi.fn(), findById: vi.fn() } }));
 vi.mock("../models/document.model", () => ({ DocumentModel: { aggregate: vi.fn() } }));
 vi.mock("../models/amc.model", () => ({ AmcModel: { findOne: vi.fn() } }));
 
 const app = express();
 app.get("/schemes", searchSchemes);
+app.get("/schemes/:id", getScheme);
 app.use(errorHandler);
 
 const schemeId = new Types.ObjectId();
@@ -97,5 +98,55 @@ describe("GET /schemes", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("GET /schemes/:id", () => {
+  // findById(...).select(...).lean() resolves to `scheme`.
+  const mockFindById = (scheme: unknown) =>
+    vi.mocked(SchemeModel.findById).mockReturnValue({ select: () => ({ lean: () => Promise.resolve(scheme) }) } as never);
+
+  it("returns one scheme with its latest documents, in the same shape as a search result", async () => {
+    // WHAT: a known id answers 200 with id, name, amc and the three document keys.
+    // WHY:  the client can reuse one parser for search results and for a single scheme.
+    mockFindById({ _id: schemeId, name: "Axis Bluechip Fund", amcId, amcName: "Axis Mutual Fund" });
+
+    const res = await request(app).get(`/schemes/${schemeId}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      data: {
+        id: String(schemeId),
+        name: "Axis Bluechip Fund",
+        amc: { id: String(amcId), name: "Axis Mutual Fund" },
+        documents: {
+          SID: { pdfUrl: "https://x/sid.pdf", filingDate: "2026-05-12" },
+          KIM: null,
+          SAI: { pdfUrl: "https://x/sai.pdf", filingDate: null },
+        },
+      },
+    });
+  });
+
+  it("returns 404 SCHEME_NOT_FOUND for an id that does not exist", async () => {
+    // WHAT: a well-formed id with no scheme answers 404 SCHEME_NOT_FOUND and skips the document queries.
+    // WHY:  the PRD names this error code; there is nothing to attach documents to.
+    mockFindById(null);
+
+    const res = await request(app).get(`/schemes/${new Types.ObjectId()}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("SCHEME_NOT_FOUND");
+    expect(DocumentModel.aggregate).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 VALIDATION_ERROR for a malformed id without touching the database", async () => {
+    // WHAT: /schemes/not-an-id answers 400 and SchemeModel.findById is never called.
+    // WHY:  a bad id would otherwise reach Mongoose and fail as a cast error (500).
+    const res = await request(app).get("/schemes/not-an-id");
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(SchemeModel.findById).not.toHaveBeenCalled();
   });
 });
